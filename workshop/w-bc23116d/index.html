@@ -4,462 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ارابيسك — Capkitco</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://dsgbnulewdxxftmrqrrr.supabase.co" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=3">
-<style>
-.workshop-page {
-  min-height: 100vh;
-  padding: 80px 16px 40px;
-  background: var(--obsidian);
-}
-
-.workshop-container {
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-.loading-state {
-  text-align: center;
-  padding: 100px 20px;
-  color: var(--gold);
-}
-
-.not-found {
-  text-align: center;
-  padding: 100px 20px;
-}
-
-/* ═══ Cover ═══ */
-.workshop-cover {
-  width: 100%;
-  height: 220px;
-  border-radius: 20px 20px 0 0;
-  background: linear-gradient(135deg, rgba(201, 169, 97, 0.25), rgba(201, 169, 97, 0.05));
-  background-size: cover;
-  background-position: center;
-  position: relative;
-  overflow: hidden;
-}
-
-.workshop-cover::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 60%;
-  background: linear-gradient(to top, rgba(10, 10, 10, 0.9), transparent);
-  pointer-events: none;
-}
-
-/* ═══ Header Card ═══ */
-.workshop-header {
-  background: linear-gradient(135deg, rgba(201, 169, 97, 0.12), rgba(201, 169, 97, 0.03));
-  border: 1px solid var(--border-light);
-  border-radius: 0 0 20px 20px;
-  padding: 0 24px 24px;
-  margin-bottom: 20px;
-  position: relative;
-}
-
-.workshop-header-top {
-  display: flex;
-  gap: 20px;
-  align-items: flex-end;
-  margin-bottom: 20px;
-  position: relative;
-  z-index: 2;
-  flex-wrap: wrap;
-  margin-top: -50px;
-}
-
-.workshop-logo {
-  width: 100px;
-  height: 100px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, var(--gold), var(--gold-light));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2.8rem;
-  flex-shrink: 0;
-  box-shadow: 0 10px 30px rgba(201, 169, 97, 0.3);
-  border: 3px solid var(--obsidian);
-  background-size: cover;
-  background-position: center;
-}
-
-.workshop-header-info {
-  flex: 1;
-  min-width: 200px;
-  padding-bottom: 8px;
-}
-
-.workshop-name-large {
-  font-family: 'Amiri', serif;
-  font-size: 1.7rem;
-  color: var(--text-primary);
-  margin-bottom: 6px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.verified-badge {
-  font-size: 0.9rem;
-  color: #22c55e;
-}
-
-.workshop-type-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  background: rgba(201, 169, 97, 0.15);
-  border: 1px solid rgba(201, 169, 97, 0.3);
-  border-radius: 20px;
-  font-size: 0.72rem;
-  color: var(--gold);
-  margin-right: 6px;
-}
-
-.workshop-meta-line {
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-
-.workshop-meta-line .dot {
-  color: var(--text-muted);
-  opacity: 0.5;
-}
-
-/* ═══ Stats ═══ */
-.workshop-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-  position: relative;
-  z-index: 2;
-}
-
-.workshop-stat {
-  text-align: center;
-}
-
-.workshop-stat-value {
-  font-family: 'Tajawal', sans-serif;
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
-  margin-bottom: 4px;
-}
-
-.workshop-stat-label {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-}
-
-/* ═══ Action Buttons ═══ */
-.workshop-actions {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.btn-workshop-action {
-  flex: 1;
-  min-width: 120px;
-  padding: 14px 20px;
-  border-radius: 12px;
-  font-family: 'Tajawal', sans-serif;
-  font-weight: 700;
-  font-size: 0.92rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-  border: none;
-  text-decoration: none;
-}
-
-.btn-workshop-action.primary {
-  background: #25d366;
-  color: white;
-}
-
-.btn-workshop-action.primary:hover {
-  background: #1ebe5a;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(37, 211, 102, 0.25);
-}
-
-.btn-workshop-action.instagram {
-  background: linear-gradient(135deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
-  color: white;
-}
-
-.btn-workshop-action.instagram:hover {
-  opacity: 0.9;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(220, 39, 67, 0.25);
-}
-
-.btn-workshop-action.follow {
-  background: var(--gold);
-  color: var(--obsidian);
-}
-
-.btn-workshop-action.follow:hover {
-  background: var(--gold-light);
-  transform: translateY(-2px);
-}
-
-.btn-workshop-action.follow.following {
-  background: transparent;
-  color: var(--gold);
-  border: 1px solid var(--gold);
-}
-
-.btn-workshop-action.secondary {
-  background: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-light);
-  flex: 0 1 auto;
-  min-width: auto;
-  padding: 14px 18px;
-}
-
-.btn-workshop-action.secondary:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-/* ═══ Sections ═══ */
-.workshop-section {
-  margin-bottom: 24px;
-}
-
-.workshop-section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.workshop-section-title {
-  font-family: 'Amiri', serif;
-  font-size: 1.3rem;
-  color: var(--text-primary);
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.workshop-section-title::before {
-  content: '';
-  width: 3px;
-  height: 20px;
-  background: var(--gold);
-  border-radius: 2px;
-}
-
-.workshop-section-count {
-  color: var(--gold);
-  font-size: 0.85rem;
-  font-family: 'Tajawal', sans-serif;
-  font-weight: 700;
-}
-
-.workshop-description {
-  background: var(--obsidian-2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-  color: var(--text-secondary);
-  line-height: 1.9;
-  font-size: 0.95rem;
-}
-
-/* ═══ Grids ═══ */
-.workshop-products-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 14px;
-}
-
-.workshop-empty-state {
-  text-align: center;
-  padding: 40px 20px;
-  color: var(--text-muted);
-  background: var(--obsidian-2);
-  border: 1px dashed var(--border);
-  border-radius: 12px;
-}
-
-.workshop-empty-icon {
-  font-size: 2.5rem;
-  opacity: 0.4;
-  margin-bottom: 10px;
-}
-
-/* ═══ Ratings ═══ */
-.ratings-summary {
-  background: var(--obsidian-2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 16px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.rating-big {
-  font-family: 'Tajawal', sans-serif;
-  font-size: 3rem;
-  font-weight: 700;
-  color: var(--gold);
-  line-height: 1;
-}
-
-.rating-stars-big {
-  color: var(--gold);
-  font-size: 1.3rem;
-  letter-spacing: 2px;
-}
-
-.rating-count {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-  margin-top: 4px;
-}
-
-.ratings-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.rating-card {
-  background: var(--obsidian-2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px 18px;
-}
-
-.rating-card-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.rating-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--obsidian-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9rem;
-  flex-shrink: 0;
-}
-
-.rating-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.rating-info h4 {
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  font-weight: 700;
-  margin-bottom: 2px;
-}
-
-.rating-info .meta {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-}
-
-.rating-stars-small {
-  color: var(--gold);
-  font-size: 0.9rem;
-  letter-spacing: 1px;
-  flex-shrink: 0;
-}
-
-.rating-text {
-  color: var(--text-secondary);
-  font-size: 0.88rem;
-  line-height: 1.7;
-}
-
-/* ═══ Mobile ═══ */
-@media (max-width: 700px) {
-  .workshop-page {
-    padding: 70px 12px 30px;
-  }
-  
-  .workshop-cover {
-    height: 160px;
-  }
-  
-  .workshop-header {
-    padding: 0 18px 18px;
-  }
-  
-  .workshop-logo {
-    width: 80px;
-    height: 80px;
-    font-size: 2.2rem;
-  }
-  
-  .workshop-name-large {
-    font-size: 1.3rem;
-  }
-  
-  .workshop-stats {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
-  }
-  
-  .workshop-stat-value {
-    font-size: 1.3rem;
-  }
-  
-  .workshop-products-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .ratings-summary {
-    padding: 16px;
-  }
-  
-  .rating-big {
-    font-size: 2.2rem;
-  }
-}
-</style>
 <link rel="icon" href="/icon-192.png">
-<link rel="shortcut icon" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/workshop.css?v=1">
 <!-- SEO-META:START -->
 <link rel="canonical" href="https://capkitco.com/workshop/w-bc23116d/">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -555,127 +102,215 @@
 <body>
 <script>window.__PRERENDER__ = {"type":"workshop","url":"https://capkitco.com/workshop/w-bc23116d/","slug":"w-bc23116d","data":{"id":"375a138c-0cf2-4397-9944-cfd757fbdcbd","owner_id":"bc23116d-0f0b-4840-bf01-84ef863eaa11","name":"ارابيسك","slug":"w-bc23116d","description":"ارابيسك المصرى","logo_url":null,"cover_url":null,"whatsapp":"01116549311","instagram":null,"phone":null,"year_founded":2024,"verified_badge":false,"workshop_type":"فنون وحرف","governorate_id":1,"status":"active","views_count":19,"created_at":"2026-10-13T21:16:04.533246+00:00","updated_at":"2026-11-27T07:54:16.623909+00:00","moderation_status":"approved","suspension_reason":null,"recommendation":null,"moderated_at":null,"moderated_by":null}};</script>
 
-<main class="workshop-page">
-  <h1 class="sr-only">صفحة الورشة</h1>
-  <div class="workshop-container">
-    
-    <!-- Loading -->
-    <div id="loadingState" class="loading-state" style="display: none;">
-      ⏳ جارٍ التحميل...
+<header class="ws-top">
+  <a class="brand" href="/">CapKit<span>co</span></a>
+  <span class="ws-crumb">/ كتاب الورش</span>
+  <span class="spacer"></span>
+  <button id="printBtn" class="ws-btn gold no-print" type="button">🖨 طباعة</button>
+  <button id="exportBtn" class="ws-btn no-print" type="button">⬇ نسخة احتياطية</button>
+  <label class="ws-btn no-print" for="importFile">⬆ استيراد</label>
+  <input id="importFile" type="file" accept="application/json" hidden>
+  <button id="resetBtn" class="ws-btn danger no-print" type="button">مسح</button>
+</header>
+
+<nav class="ws-tabs no-print" id="wsTabs">
+  <button type="button" data-tab="cost" class="active">التكلفة</button>
+  <button type="button" data-tab="price">التسعير</button>
+  <button type="button" data-tab="be">التعادل</button>
+  <button type="button" data-tab="disc">الخصومات</button>
+  <button type="button" data-tab="quote">عرض سعر</button>
+  <button type="button" data-tab="spec">بطاقة فنية</button>
+  <button type="button" data-tab="defects">دفتر العيوب</button>
+  <button type="button" data-tab="clients">العملاء</button>
+</nav>
+
+<main class="ws-main">
+
+  <!-- ═══ الإعدادات ═══ -->
+  <section class="ws-panel active" id="tab-cost">
+    <div class="ws-card">
+      <h2>إعدادات الورشة</h2>
+      <p class="hint">تُستخدم في كل الأدوات. عدّلها مرة واحدة.</p>
+      <div class="ws-grid">
+        <label>أجر ساعة العمل (ج)<input type="number" data-path="settings.rate" min="0" step="1"></label>
+        <label>المصاريف الثابتة شهرياً (ج)<input type="number" data-path="settings.fixed" min="0" step="100"></label>
+        <label>الهامش المستهدف %<input type="number" data-path="settings.margin" min="0" max="90" step="1"></label>
+        <label>أدنى هامش مقبول %<input type="number" data-path="settings.floor" min="0" max="90" step="1"></label>
+        <label>ض.ق.م %<input type="number" data-path="settings.vat" min="0" max="30" step="1"></label>
+        <label>أيام العمل شهرياً<input type="number" data-path="settings.days" min="1" max="31" step="1"></label>
+      </div>
     </div>
 
-    <!-- Not Found -->
-    <div id="notFoundState" class="not-found" style="display: none;">
-      <div style="font-size: 4rem; opacity: 0.4;">🏭</div>
-      <h2 style="font-family: 'Amiri', serif; color: var(--text-primary); margin: 20px 0 10px;">الورشة غير موجودة</h2>
-      <p style="color: var(--text-secondary); margin-bottom: 20px;">ربما تم حذفها أو الرابط غير صحيح</p>
-      <a href="/" class="btn-workshop-action primary" style="max-width: 250px; margin: 0 auto;">← العودة للرئيسية</a>
+    <div class="ws-card">
+      <h2>١. التكلفة الكاملة</h2>
+      <p class="hint">المادة ليست كل شيء. الهالك والوقت والإهلاك تدخل في القطعة.</p>
+      <div class="ws-grid">
+        <label>تكلفة المادة للقطعة (ج)<input type="number" data-path="cost.material" min="0" step="1"></label>
+        <label>نسبة الهالك %<input type="number" data-path="cost.waste" min="0" max="80" step="1"></label>
+        <label>ساعات العمل للقطعة<input type="number" data-path="cost.hours" min="0" step="0.25"></label>
+        <label>مستهلكات (كهرباء/غاز/أقراص) ج<input type="number" data-path="cost.consumables" min="0" step="1"></label>
+        <label>تغليف (ج)<input type="number" data-path="cost.packaging" min="0" step="1"></label>
+        <label>مصاريف أخرى (ج)<input type="number" data-path="cost.other" min="0" step="1"></label>
+        <label>الكمية<input type="number" data-path="cost.qty" min="1" step="1"></label>
+      </div>
+      <div class="ws-result" id="costResult"></div>
     </div>
+  </section>
 
-    <!-- Workshop Content -->
-    <div id="workshopContent" style="display: block;">
-      
-      <!-- Cover -->
-      <div class="workshop-cover" id="workshopCover"></div>
-      
-      <!-- Header -->
-      <div class="workshop-header">
-        <div class="workshop-header-top">
-          <div class="workshop-logo" id="workshopLogo">🏭</div>
-          <div class="workshop-header-info">
-            <div class="workshop-name-large" id="workshopName">ارابيسك</div>
-            <div id="workshopType"></div>
-            <div class="workshop-meta-line" id="workshopMeta">فنون وحرف · القاهرة</div>
-          </div>
-        </div>
-        <div class="workshop-stats">
-          <div class="workshop-stat">
-            <div class="workshop-stat-value" id="statProducts">0</div>
-            <div class="workshop-stat-label">منتج</div>
-          </div>
-          <div class="workshop-stat">
-            <div class="workshop-stat-value" id="statServices">0</div>
-            <div class="workshop-stat-label">خدمة</div>
-          </div>
-          <div class="workshop-stat">
-            <div class="workshop-stat-value" id="statFollowers">0</div>
-            <div class="workshop-stat-label">متابع</div>
-          </div>
-          <div class="workshop-stat">
-            <div class="workshop-stat-value" id="statRating">—</div>
-            <div class="workshop-stat-label">تقييم</div>
-          </div>
-        </div>
+  <!-- ═══ التسعير ═══ -->
+  <section class="ws-panel" id="tab-price">
+    <div class="ws-card">
+      <h2>٢. التسعير</h2>
+      <p class="hint">السعر يُحسب من التكلفة والهامش المستهدف، لا من «سعر المنافس».</p>
+      <div class="ws-grid">
+        <label>تكلفة القطعة (ج)<input type="number" id="pCost" min="0" step="1"></label>
+        <label>هامش مستهدف على السعر %<input type="number" id="pMargin" min="0" max="90" step="1"></label>
+        <label>خصم الجملة %<input type="number" id="pWholesale" min="0" max="80" step="1"></label>
+        <label class="check"><input type="checkbox" id="pVat"> إضافة ض.ق.م</label>
       </div>
-
-      <!-- Actions -->
-      <div class="workshop-actions">
-        <a href="#" class="btn-workshop-action primary" id="whatsappContact" target="_blank">
-          <span>💬</span>
-          <span>تواصل واتساب</span>
-        </a>
-        <a href="#" class="btn-workshop-action instagram" id="instagramContact" target="_blank" style="display: none;">
-          <span>📸</span>
-          <span>Instagram</span>
-        </a>
-        <button class="btn-workshop-action follow" id="followBtn" onclick="toggleFollow()">
-          <span>♡</span>
-          <span>متابعة</span>
-        </button>
-        <button class="btn-workshop-action secondary" onclick="shareWorkshop()">
-          <span>🔗</span>
-        </button>
-      </div>
-
-      <!-- Description -->
-      <div class="workshop-section" id="descSection">
-        <div class="workshop-section-header">
-          <h2 class="workshop-section-title">عن الورشة</h2>
-        </div>
-        <div class="workshop-description" id="workshopDescription">ارابيسك المصرى</div>
-      </div>
-
-      <!-- Products -->
-      <div class="workshop-section" id="productsSection">
-        <div class="workshop-section-header">
-          <h2 class="workshop-section-title">المنتجات</h2>
-          <span class="workshop-section-count" id="productsCount">0</span>
-        </div>
-        <div id="productsContainer">
-          <div class="workshop-empty-state">
-            <div class="workshop-empty-icon">📦</div>
-            <div>لا توجد منتجات بعد</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Services -->
-      <div class="workshop-section" id="servicesSection" style="display: none;">
-        <div class="workshop-section-header">
-          <h2 class="workshop-section-title">الخدمات</h2>
-          <span class="workshop-section-count" id="servicesCount">0</span>
-        </div>
-        <div id="servicesContainer"></div>
-      </div>
-
-      <!-- Ratings -->
-      <div class="workshop-section" id="ratingsSection" style="display: none;">
-        <div class="workshop-section-header">
-          <h2 class="workshop-section-title">التقييمات</h2>
-          <span class="workshop-section-count" id="ratingsCount">0</span>
-        </div>
-        <div id="ratingsContainer"></div>
-      </div>
-
+      <button class="ws-btn gold" type="button" id="pullCost">↩ استخدم تكلفة الأداة الأولى</button>
+      <div class="ws-result" id="priceResult"></div>
     </div>
-  </div>
+  </section>
+
+  <!-- ═══ التعادل ═══ -->
+  <section class="ws-panel" id="tab-be">
+    <div class="ws-card">
+      <h2>٣. نقطة التعادل</h2>
+      <p class="hint">كم قطعة تسدد مصاريفك الشهرية؟</p>
+      <div class="ws-grid">
+        <label>المصاريف الثابتة شهرياً (ج)<input type="number" id="beFixed" min="0" step="100"></label>
+        <label>سعر البيع للقطعة (ج)<input type="number" id="bePrice" min="0" step="1"></label>
+        <label>التكلفة المتغيرة للقطعة (ج)<input type="number" id="beVar" min="0" step="1"></label>
+      </div>
+      <div class="ws-result" id="beResult"></div>
+    </div>
+  </section>
+
+  <!-- ═══ الخصومات ═══ -->
+  <section class="ws-panel" id="tab-disc">
+    <div class="ws-card">
+      <h2>٤. سلم الخصومات</h2>
+      <p class="hint">كل خصم يأكل من هامشك. هذا الجدول يمنعك من تجاوز الحد.</p>
+      <div class="ws-grid">
+        <label>السعر المعلن (ج)<input type="number" id="dPrice" min="0" step="1"></label>
+        <label>تكلفة القطعة (ج)<input type="number" id="dCost" min="0" step="1"></label>
+        <label>أدنى هامش مقبول %<input type="number" id="dFloor" min="0" max="90" step="1"></label>
+      </div>
+      <div id="discTable"></div>
+    </div>
+  </section>
+
+  <!-- ═══ عرض سعر ═══ -->
+  <section class="ws-panel" id="tab-quote">
+    <div class="ws-card">
+      <h2>٥. عرض سعر</h2>
+      <p class="hint">أربعة أرقام تحسم الصفقة: الكمية، السعر، الموعد، وشروط الدفع.</p>
+      <div class="ws-grid">
+        <label>رقم العرض<input type="text" data-path="quote.no" placeholder="CK-2026-001"></label>
+        <label>التاريخ<input type="date" data-path="quote.date"></label>
+        <label>العميل<input type="text" data-path="quote.customer"></label>
+        <label>مدة التسليم<input type="text" data-path="quote.delivery" placeholder="12 يوم عمل"></label>
+        <label>صلاحية العرض (يوم)<input type="number" data-path="quote.validity" min="1" step="1"></label>
+        <label class="check"><input type="checkbox" data-path="quote.vat"> إضافة ض.ق.م</label>
+      </div>
+
+      <table class="ws-table" id="quoteItems">
+        <thead><tr><th>الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="ws-btn" type="button" id="addQuoteRow">＋ بند</button>
+
+      <div class="ws-grid">
+        <label>شروط الدفع<input type="text" data-path="quote.terms" placeholder="50% مقدم و50% عند التسليم"></label>
+        <label>ملاحظات<input type="text" data-path="quote.notes" placeholder="الأسعار تتأثر بأسعار الخام"></label>
+      </div>
+
+      <div class="ws-result" id="quoteResult"></div>
+      <button class="ws-btn gold" type="button" id="printQuote">🖨 طباعة عرض السعر</button>
+    </div>
+  </section>
+
+  <!-- ═══ بطاقة فنية ═══ -->
+  <section class="ws-panel" id="tab-spec">
+    <div class="ws-card">
+      <h2>٦. البطاقة الفنية</h2>
+      <p class="hint">ورقة واحدة لكل صنف — تُرسل على واتساب وتُطبع.</p>
+      <div class="ws-grid">
+        <label>اسم الصنف<input type="text" data-path="spec.name"></label>
+        <label>الكود<input type="text" data-path="spec.code" placeholder="CK-101"></label>
+        <label>المادة<input type="text" data-path="spec.material" placeholder="ستانلس 304"></label>
+        <label>السماكة<input type="text" data-path="spec.thickness" placeholder="1.5 مم"></label>
+        <label>الأبعاد<input type="text" data-path="spec.size" placeholder="30×20 سم"></label>
+        <label>التشطيب<input type="text" data-path="spec.finish" placeholder="مصقول"></label>
+        <label>التحمل<input type="text" data-path="spec.load" placeholder="40 كجم"></label>
+        <label>الضمان<input type="text" data-path="spec.warranty" placeholder="12 شهراً"></label>
+        <label>الاستخدام<input type="text" data-path="spec.usage" placeholder="تثبيت حائطي داخلي"></label>
+        <label>التواصل<input type="text" data-path="spec.contact" placeholder="واتساب 01xxxxxxxxx"></label>
+      </div>
+      <div class="ws-result" id="specPreview" style="margin-bottom:14px;"></div>
+      <button class="ws-btn gold" type="button" id="printSpec">🖨 طباعة البطاقة</button>
+    </div>
+  </section>
+
+  <!-- ═══ دفتر العيوب ═══ -->
+  <section class="ws-panel" id="tab-defects">
+    <div class="ws-card">
+      <h2>٧. دفتر العيوب</h2>
+      <p class="hint">العيب الذي يتكرر 3 مرات ليس شكوى، بل عيب عملية.</p>
+      <div class="ws-grid">
+        <label>التاريخ<input type="date" id="dDate"></label>
+        <label>الصنف<input type="text" id="dItem"></label>
+        <label>العيب<input type="text" id="dDefect"></label>
+        <label>السبب<input type="text" id="dCause"></label>
+        <label>الإجراء<input type="text" id="dAction"></label>
+        <label>التكلفة (ج)<input type="number" id="dCost2" min="0" step="1"></label>
+      </div>
+      <button class="ws-btn" type="button" id="addDefect">＋ سجّل العيب</button>
+      <div id="defectsList"></div>
+      <div class="ws-result" id="defectsSummary"></div>
+    </div>
+  </section>
+
+  <!-- ═══ العملاء ═══ -->
+  <section class="ws-panel" id="tab-clients">
+    <div class="ws-card">
+      <h2>٨. متابعة العملاء</h2>
+      <p class="hint">قبل CRM: لوحة صغيرة تمنعك من نسيان من كان سيسأل.</p>
+      <div class="ws-grid">
+        <label>الاسم<input type="text" id="cName"></label>
+        <label>الهاتف<input type="text" id="cPhone"></label>
+        <label>المصدر<input type="text" id="cSource" placeholder="واتساب"></label>
+        <label>الحالة
+          <select id="cStatus">
+            <option value="جديد">جديد</option>
+            <option value="عرض مرسل">عرض مرسل</option>
+            <option value="تفاوض">تفاوض</option>
+            <option value="فاز">فاز</option>
+            <option value="خسر">خسر</option>
+          </select>
+        </label>
+        <label>آخر تواصل<input type="date" id="cLast"></label>
+        <label>الخطوة القادمة<input type="text" id="cNext"></label>
+        <label>القيمة (ج)<input type="number" id="cValue" min="0" step="1"></label>
+      </div>
+      <button class="ws-btn" type="button" id="addClient">＋ أضف عميلاً</button>
+      <div id="clientsList"></div>
+      <div class="ws-result" id="clientsSummary"></div>
+    </div>
+  </section>
+
 </main>
 
-<!-- ═══ Supabase ═══ -->
-<script defer src="/links.js?v=2"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="/supabase-config.js"></script>
-<script defer src="/workshop.js?v=4"></script>
-<script defer src="/footer.js"></script>
+<footer class="ws-foot no-print">
+  بياناتك محفوظة على جهازك فقط — لا تُرسل إلى أي خادم. خُذ نسخة احتياطية بانتظام.
+  <a href="/book.html">كتاب الليزر والراوتر</a> ·
+  <a href="/magazine.html">المجلة</a> ·
+  <a href="/">الرئيسية</a>
+</footer>
+
+<div id="printArea"></div>
+
+<script src="/workshop.js?v=1"></script>
 </body>
 </html>
