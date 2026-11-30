@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-23T19:27:25.281Z",
+  "generatedAt": "2026-11-30T22:12:41.333Z",
   "counts": {
     "product": 7,
     "service": 1,
     "workshop": 2,
     "profile": 1,
-    "issue": 7,
-    "article": 117
+    "issue": 8,
+    "article": 149
   },
   "pages": [
     {
@@ -96,6 +96,270 @@
       "id": "01cca51c-0618-49b8-b388-51cc89088b97",
       "slug": "mohammed",
       "lastmod": "2026-11-17T17:40:20.728306+00:00"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/",
+      "file": "issue/08/index.html",
+      "type": "issue",
+      "id": "650435b7-c943-44b0-96d8-0508f78b5aab",
+      "slug": "08",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/1-a400ede2/",
+      "file": "issue/08/1-a400ede2/index.html",
+      "type": "article",
+      "id": "a400ede2-64e8-4a19-a6ff-c6ec22165c76",
+      "slug": "1-a400ede2",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/2-606a1511/",
+      "file": "issue/08/2-606a1511/index.html",
+      "type": "article",
+      "id": "606a1511-4a9e-4834-9281-a52641c252cd",
+      "slug": "2-606a1511",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/3-fc331616/",
+      "file": "issue/08/3-fc331616/index.html",
+      "type": "article",
+      "id": "fc331616-7d86-45a0-8ada-9cec503735ea",
+      "slug": "3-fc331616",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/4-0850084c/",
+      "file": "issue/08/4-0850084c/index.html",
+      "type": "article",
+      "id": "0850084c-6150-4519-80cc-27210de355f7",
+      "slug": "4-0850084c",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/5-a8892853/",
+      "file": "issue/08/5-a8892853/index.html",
+      "type": "article",
+      "id": "a8892853-617b-4ee4-baa1-a59dfed4cc18",
+      "slug": "5-a8892853",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/6-060dd6ae/",
+      "file": "issue/08/6-060dd6ae/index.html",
+      "type": "article",
+      "id": "060dd6ae-8490-4ea5-a87a-ee87d478ef83",
+      "slug": "6-060dd6ae",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/7-819c99df/",
+      "file": "issue/08/7-819c99df/index.html",
+      "type": "article",
+      "id": "819c99df-6908-4b90-a0ec-39f705337e69",
+      "slug": "7-819c99df",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/8-80a519ff/",
+      "file": "issue/08/8-80a519ff/index.html",
+      "type": "article",
+      "id": "80a519ff-676e-4d4d-bea2-cf0f3f747872",
+      "slug": "8-80a519ff",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/9-70ac8598/",
+      "file": "issue/08/9-70ac8598/index.html",
+      "type": "article",
+      "id": "70ac8598-9cfb-4901-91c5-e378773f541c",
+      "slug": "9-70ac8598",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/10-aa83847b/",
+      "file": "issue/08/10-aa83847b/index.html",
+      "type": "article",
+      "id": "aa83847b-02f8-4508-b46f-70999a3933f1",
+      "slug": "10-aa83847b",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/11-4a6b852b/",
+      "file": "issue/08/11-4a6b852b/index.html",
+      "type": "article",
+      "id": "4a6b852b-6cb2-418b-989f-23d3200c38db",
+      "slug": "11-4a6b852b",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/12-300fff08/",
+      "file": "issue/08/12-300fff08/index.html",
+      "type": "article",
+      "id": "300fff08-061f-473e-936b-90f26ead72bb",
+      "slug": "12-300fff08",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/13-e3faa192/",
+      "file": "issue/08/13-e3faa192/index.html",
+      "type": "article",
+      "id": "e3faa192-7679-49b7-afb6-07bddc78a1ee",
+      "slug": "13-e3faa192",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/14-d88e3fe4/",
+      "file": "issue/08/14-d88e3fe4/index.html",
+      "type": "article",
+      "id": "d88e3fe4-4c4a-49b4-8454-befd62d73ced",
+      "slug": "14-d88e3fe4",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/15-d18b9f0d/",
+      "file": "issue/08/15-d18b9f0d/index.html",
+      "type": "article",
+      "id": "d18b9f0d-326b-49e3-a5e6-87b1223e1984",
+      "slug": "15-d18b9f0d",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/16-31ede2f7/",
+      "file": "issue/08/16-31ede2f7/index.html",
+      "type": "article",
+      "id": "31ede2f7-125c-44c5-923b-739dcc9eda8c",
+      "slug": "16-31ede2f7",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/17-b6300013/",
+      "file": "issue/08/17-b6300013/index.html",
+      "type": "article",
+      "id": "b6300013-4e21-4c26-8255-f1d82963f62b",
+      "slug": "17-b6300013",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/18-ed2f4ed1/",
+      "file": "issue/08/18-ed2f4ed1/index.html",
+      "type": "article",
+      "id": "ed2f4ed1-cc38-44ad-bd9f-f1c9dcba3555",
+      "slug": "18-ed2f4ed1",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/19-64cd374c/",
+      "file": "issue/08/19-64cd374c/index.html",
+      "type": "article",
+      "id": "64cd374c-4d0f-43bb-9ccc-6fa994800306",
+      "slug": "19-64cd374c",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/20-7fc8f3e4/",
+      "file": "issue/08/20-7fc8f3e4/index.html",
+      "type": "article",
+      "id": "7fc8f3e4-cecf-44f2-84ca-2b8b1b4cbfd0",
+      "slug": "20-7fc8f3e4",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/21-614a0a2b/",
+      "file": "issue/08/21-614a0a2b/index.html",
+      "type": "article",
+      "id": "614a0a2b-f4c0-4d67-90b1-4fc7966e6574",
+      "slug": "21-614a0a2b",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/22-c40826ef/",
+      "file": "issue/08/22-c40826ef/index.html",
+      "type": "article",
+      "id": "c40826ef-dd53-47d8-83bd-ddf728960ee9",
+      "slug": "22-c40826ef",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/23-7b0cd194/",
+      "file": "issue/08/23-7b0cd194/index.html",
+      "type": "article",
+      "id": "7b0cd194-f647-4856-8dc8-e4ab7106a382",
+      "slug": "23-7b0cd194",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/24-ce5e5c83/",
+      "file": "issue/08/24-ce5e5c83/index.html",
+      "type": "article",
+      "id": "ce5e5c83-0325-4aa2-a035-829a815aa327",
+      "slug": "24-ce5e5c83",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/25-7776e4c9/",
+      "file": "issue/08/25-7776e4c9/index.html",
+      "type": "article",
+      "id": "7776e4c9-a279-42ae-a6ba-f7e265fa20ea",
+      "slug": "25-7776e4c9",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/26-167446d9/",
+      "file": "issue/08/26-167446d9/index.html",
+      "type": "article",
+      "id": "167446d9-86d6-48fa-8461-1dcaa9eca6a5",
+      "slug": "26-167446d9",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/27-bd44bdd2/",
+      "file": "issue/08/27-bd44bdd2/index.html",
+      "type": "article",
+      "id": "bd44bdd2-395a-41b9-849b-8c39dddfcf69",
+      "slug": "27-bd44bdd2",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/28-dfd1b716/",
+      "file": "issue/08/28-dfd1b716/index.html",
+      "type": "article",
+      "id": "dfd1b716-cba8-4033-9fa5-4a2e718fe667",
+      "slug": "28-dfd1b716",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/29-632073dd/",
+      "file": "issue/08/29-632073dd/index.html",
+      "type": "article",
+      "id": "632073dd-5714-4f19-b00a-ab361a64777e",
+      "slug": "29-632073dd",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/30-80d71406/",
+      "file": "issue/08/30-80d71406/index.html",
+      "type": "article",
+      "id": "80d71406-7c08-446e-87df-f3615dfccef8",
+      "slug": "30-80d71406",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/31-d172c3e0/",
+      "file": "issue/08/31-d172c3e0/index.html",
+      "type": "article",
+      "id": "d172c3e0-c11a-417d-8799-a7325cdd3d9f",
+      "slug": "31-d172c3e0",
+      "lastmod": "2026-11-27"
+    },
+    {
+      "url": "https://capkitco.com/issue/08/32-29f19b5b/",
+      "file": "issue/08/32-29f19b5b/index.html",
+      "type": "article",
+      "id": "29f19b5b-18d9-4d2e-a374-ff48bc0daef8",
+      "slug": "32-29f19b5b",
+      "lastmod": "2026-11-27"
     },
     {
       "url": "https://capkitco.com/issue/07/",
