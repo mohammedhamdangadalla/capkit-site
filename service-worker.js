@@ -4,10 +4,10 @@
 //     (stale-while-revalidate)، بينما تبقى صفحات HTML على Network-First
 //     حتى لا يرى المستخدم محتوى قديماً.
 
-const CACHE_NAME = 'capkit-v5';
+const CACHE_NAME = 'capkit-v6';
 
 // أصول الكتاب التفاعلي — تُخزَّن مسبقاً ليعمل بلا إنترنت
-const PRECACHE = ['/book.html', '/book.css', '/book.js'];
+const PRECACHE = ['/book.html', '/book.css', '/book.js', '/workshop.html', '/workshop.css', '/workshop.js'];
 
 // أصول لا تتغيّر كثيراً — الكاش أولاً
 const STATIC_DESTINATIONS = new Set(['style', 'script', 'image', 'font']);

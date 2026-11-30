@@ -25,6 +25,8 @@ const STATIC = [
   { path: '/contact.html', changefreq: 'monthly', priority: '0.5' },
   { path: '/privacy.html', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms.html', changefreq: 'yearly', priority: '0.3' },
+  { path: '/workshop.html', changefreq: 'monthly', priority: '0.8' },
+  { path: '/magazine.html', changefreq: 'weekly', priority: '0.8' },
 ];
 
 const today = new Date().toISOString().slice(0, 10);

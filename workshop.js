@@ -1,593 +1,638 @@
-// ═══ Workshop Page ═══
+// ═══════════════════════════════════════════════════════════════════════
+// كتاب الورش — أدوات التسعير والإدارة
+// كل البيانات محلية في المتصفح (localStorage) — لا خادم، لا حساب.
+// ═══════════════════════════════════════════════════════════════════════
 
-let currentWorkshop = null;
-let currentWorkshopOwner = null;
-let currentUserId = null;
-let isFollowing = false;
+(function () {
+  'use strict';
 
-// ═══ Init ═══
-async function initWorkshopPage() {
-  if (!window.supabaseClient) {
-    showNotFound();
-    return;
-  }
+  const KEY = 'ckws.v1';
+  const $ = (id) => document.getElementById(id);
 
-  const { data: { session } } = await window.supabaseClient.auth.getSession();
-  currentUserId = session?.user?.id || null; // إذا كان null يعني زائر
+  const defaults = {
+    settings: { rate: 60, fixed: 9000, margin: 35, floor: 20, vat: 14, days: 26 },
+    cost: { material: 0, waste: 10, hours: 0, consumables: 0, packaging: 0, other: 0, qty: 1 },
+    quote: {
+      no: '', date: '', customer: '', delivery: '', validity: 14,
+      terms: '50% مقدم و50% عند التسليم', notes: '', vat: false, items: [],
+    },
+    spec: {
+      name: '', code: '', material: '', thickness: '', size: '',
+      finish: '', load: '', warranty: '', usage: '', contact: '',
+    },
+    defects: [],
+    clients: [],
+  };
 
-  const pre = window.__PRERENDER__;
-  const params = new URLSearchParams(window.location.search);
-  let workshopId = params.get('id');
+  let S = load();
 
-  try {
-    // ═══ جلب الورشة (أو قراءتها من الصفحة المولّدة مسبقاً) ═══
-    let workshop;
-
-    if (pre && pre.type === 'workshop' && pre.data) {
-      workshop = pre.data;
-    } else {
-      if (!workshopId) {
-        showNotFound();
-        return;
-      }
-
-      const { data, error } = await window.supabaseClient
-        .from('workshops')
-        .select('*')
-        .eq('id', workshopId)
-        .single();
-
-      if (error || !data) {
-        console.error('Workshop error:', error);
-        showNotFound();
-        return;
-      }
-      workshop = data;
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return structuredClone(defaults);
+      const parsed = JSON.parse(raw);
+      return {
+        settings: { ...defaults.settings, ...(parsed.settings || {}) },
+        cost: { ...defaults.cost, ...(parsed.cost || {}) },
+        quote: { ...defaults.quote, ...(parsed.quote || {}) },
+        spec: { ...defaults.spec, ...(parsed.spec || {}) },
+        defects: Array.isArray(parsed.defects) ? parsed.defects : [],
+        clients: Array.isArray(parsed.clients) ? parsed.clients : [],
+      };
+    } catch (e) {
+      console.warn('[workshop] تعذّر قراءة البيانات', e);
+      return structuredClone(defaults);
     }
-
-    workshopId = workshop.id;
-    currentWorkshop = workshop;
-
-    // ✅ تسجيل مشاهدة (تم تعديلها لتسجل في profile_views أيضاً)
-    await logWorkshopView(workshop);
-
-    // ═══ جلب المتابعة ═══
-    isFollowing = await checkFollowStatus(workshop.owner_id);
-
-    // ═══ جلب الإحصائيات ═══
-    const stats = await getWorkshopStats(workshop);
-
-    // ═══ عرض كل حاجة ═══
-    renderCoverAndLogo(workshop);
-    renderHeader(workshop);
-    loadGovernorateName(workshop.governorate_id);
-    renderActions(workshop);
-    renderDescription(workshop);
-
-    // ═══ عرض الإحصائيات في الـ DOM ═══
-    document.getElementById('statProducts').textContent = stats.products_count;
-    document.getElementById('statServices').textContent = stats.services_count;
-    document.getElementById('statFollowers').textContent = stats.followers_count;
-    document.getElementById('statRating').textContent = stats.avg_rating || '—';
-
-    // ═══ تحميل المحتوى ═══
-    if (stats.products_count > 0) {
-      await loadProducts(workshop);
-    }
-
-    if (stats.services_count > 0) {
-      await loadServices(workshop);
-    }
-
-    if (stats.ratings_count > 0) {
-      await loadRatings(workshop, stats);
-    }
-
-    document.title = `${workshop.name} — Capkitco`;
-
-    showContent();
-
-  } catch (err) {
-    console.error(err);
-    showNotFound();
-  }
-}
-
-// ✅ دالة تسجيل المشاهدات المحدثة
-async function logWorkshopView(workshop) {
-  try {
-    // 1. تسجيل الزيارة في الجدول الذي تقرأ منه لوحة التحكم
-    await window.supabaseClient
-      .from('profile_views')
-      .insert([{ profile_id: workshop.owner_id }]);
-
-    // 2. تحديث العداد الخاص بالورشة
-    await window.supabaseClient
-      .from('workshops')
-      .update({ views_count: (workshop.views_count || 0) + 1 })
-      .eq('id', workshop.id);
-
-  } catch (err) {
-    console.warn('View log failed:', err);
-  }
-}
-
-// ═══ Get Workshop Stats ═══
-async function getWorkshopStats(workshop) {
-  try {
-    const { data: products } = await window.supabaseClient
-      .from('products')
-      .select('id, rating_avg, rating_count')
-      .or(`workshop_id.eq.${workshop.id},seller_id.eq.${workshop.owner_id}`)
-      .eq('status', 'published');
-
-    const { data: services } = await window.supabaseClient
-      .from('services')
-      .select('id, rating_avg, rating_count')
-      .eq('workshop_id', workshop.id)
-      .eq('status', 'published');
-
-    const { count: followersCount } = await window.supabaseClient
-      .from('follows')
-      .select('*', { count: 'exact', head: true })
-      .eq('following_id', workshop.owner_id);
-
-    const allItems = [...(products || []), ...(services || [])];
-    const totalCount = allItems.reduce((s, i) => s + (i.rating_count || 0), 0);
-    const weightedSum = allItems.reduce(
-      (s, i) => s + (Number(i.rating_avg) || 0) * (i.rating_count || 0), 0
-    );
-    const avgRating = totalCount > 0 ? (weightedSum / totalCount).toFixed(1) : null;
-
-    return {
-      products_count: (products || []).length,
-      services_count: (services || []).length,
-      followers_count: followersCount || 0,
-      ratings_count: totalCount,
-      avg_rating: avgRating
-    };
-
-  } catch (err) {
-    console.warn('Stats error:', err);
-    return { products_count: 0, services_count: 0, followers_count: 0, ratings_count: 0, avg_rating: null };
-  }
-}
-
-// ═══ Follow Status ═══
-async function checkFollowStatus(ownerId) {
-  if (!currentUserId) return false;
-  if (currentUserId === ownerId) return false;
-
-  const { data } = await window.supabaseClient
-    .from('follows')
-    .select('id')
-    .eq('follower_id', currentUserId)
-    .eq('following_id', ownerId)
-    .maybeSingle();
-
-  return !!data;
-}
-
-// ═══ Render Cover & Logo ═══
-function renderCoverAndLogo(workshop) {
-  const cover = document.getElementById('workshopCover');
-  const logo = document.getElementById('workshopLogo');
-
-  // الغلاف: cover وإلا الشعار (بعض الورش ترفع شعاراً فقط)
-  const coverUrl = workshop.cover_url || workshop.logo_url;
-  if (coverUrl) {
-    cover.style.backgroundImage = `url("${optimizeImage(String(coverUrl), 1200).replace(/"/g, '%22')}")`;
   }
 
-  if (workshop.logo_url) {
-    logo.textContent = '';
-    logo.style.backgroundImage = `url("${optimizeImage(String(workshop.logo_url), 300).replace(/"/g, '%22')}")`;
-  } else {
-    logo.textContent = (workshop.name || 'و').charAt(0);
-  }
-}
-
-// ═══ Load Governorate Name ═══
-async function loadGovernorateName(govId) {
-  if (!govId) return;
-  try {
-    const { data } = await window.supabaseClient
-      .from('governorates')
-      .select('name_ar')
-      .eq('id', govId)
-      .single();
-    
-    if (data?.name_ar) {
-      const govEl = document.getElementById('workshopGov');
-      if (govEl) govEl.textContent = `📍 ${data.name_ar}`;
-    }
-  } catch (err) {
-    console.warn('Governorate load error:', err);
-  }
-}
-
-// ═══ Render Header ═══
-function renderHeader(workshop) {
-  const nameEl = document.getElementById('workshopName');
-  nameEl.innerHTML = `
-    ${escapeHtmlW(workshop.name || 'ورشة')}
-    ${workshop.verified_badge ? '<span class="verified-badge">✓ موثّق</span>' : ''}
-  `;
-
-  const typeEl = document.getElementById('workshopType');
-  if (workshop.workshop_type) {
-    typeEl.innerHTML = `<span class="workshop-type-badge">🏭 ${escapeHtmlW(workshop.workshop_type)}</span>`;
+  let saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(KEY, JSON.stringify(S)); }
+      catch (e) { console.warn('[workshop] تعذّر الحفظ', e); }
+    }, 250);
   }
 
-  const metaEl = document.getElementById('workshopMeta');
-  const metaParts = [];
+  const num = (v) => {
+    const n = parseFloat(v);
+    return isFinite(n) ? n : 0;
+  };
+  const fmt = (n) => num(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const money = (n) => fmt(n) + ' ج';
 
-  if (workshop.year_founded) {
-    metaParts.push(`<span>📅 تأسست ${workshop.year_founded}</span>`);
+  function getPath(obj, path) {
+    return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+  }
+  function setPath(obj, path, value) {
+    const keys = path.split('.');
+    const last = keys.pop();
+    const target = keys.reduce((o, k) => (o[k] = o[k] || {}), obj);
+    target[last] = value;
   }
 
-  if (workshop.governorate_id) {
-    metaParts.push(`<span id="workshopGov">📍 ...</span>`);
-  }
-
-  if (workshop.status === 'active') {
-    metaParts.push(`<span style="color: #22c55e;">● نشطة</span>`);
-  }
-
-  metaEl.innerHTML = metaParts.join('<span class="dot">·</span>');
-}
-
-// ═══ Render Actions ═══
-function renderActions(workshop) {
-  const waBtn = document.getElementById('whatsappContact');
-  const igBtn = document.getElementById('instagramContact');
-
-  if (!currentUserId) {
-    waBtn.href = 'javascript:void(0)';
-    waBtn.innerHTML = '<span>🔒</span><span>سجل لرؤية الواتساب</span>';
-    waBtn.style.background = 'var(--obsidian-3)';
-    waBtn.style.color = 'var(--gold)';
-    waBtn.style.border = '1px solid var(--gold)';
-    waBtn.onclick = () => window.location.href = '/auth.html';
-
-    if (workshop.instagram) {
-      igBtn.style.display = 'flex';
-      igBtn.href = 'javascript:void(0)';
-      igBtn.innerHTML = '<span>🔒</span><span>سجل لرؤية إنستجرام</span>';
-      igBtn.style.background = 'var(--obsidian-3)';
-      igBtn.style.color = 'var(--gold)';
-      igBtn.style.border = '1px solid var(--gold)';
-      igBtn.onclick = () => window.location.href = '/auth.html';
-    }
-
-    const followBtn = document.getElementById('followBtn');
-    followBtn.innerHTML = '<span>♡</span><span>متابعة</span>';
-    followBtn.onclick = () => {
-      if (confirm('لازم تسجل دخول للمتابعة. تروح لصفحة التسجيل؟')) {
-        window.location.href = '/auth.html';
-      }
-    };
-    return;
-  }
-
-  const rawPhone = workshop.whatsapp || workshop.phone || '';
-  const phone = typeof window.normalizeWhatsApp === 'function'
-    ? window.normalizeWhatsApp(rawPhone)
-    : String(rawPhone).replace(/\D/g, '');
-
-  if (phone) {
-    const msg = encodeURIComponent(`مرحباً، شفت ورشتكم على CapKit وأرغب في التواصل.`);
-    waBtn.href = `https://wa.me/${phone}?text=${msg}`;
-    waBtn.style.opacity = '1';
-    waBtn.style.pointerEvents = 'auto';
-  } else {
-    waBtn.href = 'javascript:void(0)';
-    waBtn.style.opacity = '0.5';
-    waBtn.onclick = (e) => {
-      e.preventDefault();
-      alert('رقم التواصل غير متاح لهذه الورشة.');
-    };
-  }
-
-  if (workshop.instagram) {
-    let handle = workshop.instagram.replace('@', '').trim();
-    let url = handle.startsWith('http') ? handle : `https://instagram.com/${handle}`;
-    igBtn.href = url;
-    igBtn.style.display = 'flex';
-  }
-
-  const followBtn = document.getElementById('followBtn');
-  if (currentUserId === workshop.owner_id) {
-    followBtn.style.display = 'none';
-    return;
-  }
-
-  updateFollowButton();
-}
-
-// ═══ Update Follow Button ═══
-function updateFollowButton() {
-  const btn = document.getElementById('followBtn');
-  if (isFollowing) {
-    btn.classList.add('following');
-    btn.innerHTML = '<span>✓</span><span>تتابع</span>';
-  } else {
-    btn.classList.remove('following');
-    btn.innerHTML = '<span>♡</span><span>متابعة</span>';
-  }
-}
-
-// ═══ Toggle Follow ═══
-window.toggleFollow = async function() {
-  if (!currentUserId) {
-    window.location.href = '/auth.html';
-    return;
-  }
-  if (!currentWorkshop) return;
-  const btn = document.getElementById('followBtn');
-  btn.disabled = true;
-  try {
-    if (isFollowing) {
-      await window.supabaseClient
-        .from('follows')
-        .delete()
-        .eq('follower_id', currentUserId)
-        .eq('following_id', currentWorkshop.owner_id);
-      isFollowing = false;
-    } else {
-      await window.supabaseClient
-        .from('follows')
-        .insert({ follower_id: currentUserId, following_id: currentWorkshop.owner_id });
-      isFollowing = true;
-    }
-    updateFollowButton();
-    const { count } = await window.supabaseClient
-      .from('follows')
-      .select('*', { count: 'exact', head: true })
-      .eq('following_id', currentWorkshop.owner_id);
-    document.getElementById('statFollowers').textContent = count || 0;
-  } catch (err) {
-    console.error('Follow error:', err);
-    alert('حدث خطأ، حاول تاني');
-  } finally {
-    btn.disabled = false;
-  }
-};
-
-// ═══ Render Description ═══
-function renderDescription(workshop) {
-  const el = document.getElementById('workshopDescription');
-  if (workshop.description && workshop.description.trim()) {
-    el.textContent = workshop.description;
-  } else {
-    el.textContent = 'لا يوجد وصف بعد';
-    el.style.color = 'var(--text-muted)';
-    el.style.fontStyle = 'italic';
-    el.style.textAlign = 'center';
-  }
-}
-
-// ═══ Load Products ═══
-async function loadProducts(workshop) {
-  const { data: products, error } = await window.supabaseClient
-    .from('products')
-    .select('*')
-    .or(`workshop_id.eq.${workshop.id},seller_id.eq.${workshop.owner_id}`)
-    .eq('status', 'published')
-    .order('created_at', { ascending: false })
-    .limit(20);
-
-  if (error || !products || products.length === 0) return;
-  document.getElementById('productsCount').textContent = products.length;
-  const container = document.getElementById('productsContainer');
-  container.innerHTML = '';
-  const grid = document.createElement('div');
-  grid.className = 'workshop-products-grid';
-  products.forEach(p => grid.appendChild(createProductCard(p)));
-  container.appendChild(grid);
-}
-
-// ═══ Load Services ═══
-async function loadServices(workshop) {
-  try {
-    const { data: services, error } = await window.supabaseClient
-      .from('services')
-      .select('*')
-      .eq('workshop_id', workshop.id)
-      .eq('status', 'published')
-      .order('created_at', { ascending: false })
-      .limit(12);
-
-    if (error || !services || services.length === 0) return;
-    document.getElementById('servicesSection').style.display = 'block';
-    document.getElementById('servicesCount').textContent = services.length;
-    const container = document.getElementById('servicesContainer');
-    container.innerHTML = '';
-    const grid = document.createElement('div');
-    grid.className = 'workshop-products-grid';
-    services.forEach(s => grid.appendChild(createServiceCard(s)));
-    container.appendChild(grid);
-  } catch (err) {
-    console.warn('Services error:', err);
-  }
-}
-
-// ═══ Load Ratings ═══
-async function loadRatings(workshop, stats) {
-  const { data: prods } = await window.supabaseClient
-    .from('products')
-    .select('id')
-    .or(`workshop_id.eq.${workshop.id},seller_id.eq.${workshop.owner_id}`);
-
-  const prodIds = (prods || []).map(p => p.id);
-
-  const { data: servs } = await window.supabaseClient
-    .from('services')
-    .select('id')
-    .eq('workshop_id', workshop.id);
-
-  const servIds = (servs || []).map(s => s.id);
-  if (prodIds.length === 0 && servIds.length === 0) return;
-
-  const orConds = [];
-  if (prodIds.length > 0) orConds.push(`product_id.in.(${prodIds.join(',')})`);
-  if (servIds.length > 0) orConds.push(`service_id.in.(${servIds.join(',')})`);
-
-  const { data: ratings, error } = await window.supabaseClient
-    .from('ratings')
-    .select('*, profiles:user_id(full_name)')
-    .or(orConds.join(','))
-    .order('created_at', { ascending: false })
-    .limit(10);
-
-  if (error || !ratings || ratings.length === 0) return;
-
-  document.getElementById('ratingsSection').style.display = 'block';
-  document.getElementById('ratingsCount').textContent = ratings.length;
-  const container = document.getElementById('ratingsContainer');
-  container.innerHTML = '';
-
-  const summary = document.createElement('div');
-  summary.className = 'ratings-summary';
-  summary.innerHTML = `
-    <div>
-      <div class="rating-big">${stats.avg_rating || '—'}</div>
-    </div>
-    <div>
-      <div class="rating-stars-big">${getStars(stats.avg_rating)}</div>
-      <div class="rating-count">${stats.ratings_count} تقييم</div>
-    </div>
-  `;
-  container.appendChild(summary);
-
-  const list = document.createElement('div');
-  list.className = 'ratings-list';
-  ratings.forEach(r => list.appendChild(createRatingCard(r)));
-  container.appendChild(list);
-}
-
-// ═══ Card Builders ═══
-function createProductCard(product) {
-  const a = document.createElement('a');
-  a.href = itemUrl('product', product);
-  a.className = 'product-card';
-  const img = product.images && product.images[0] ? product.images[0] : '';
-  a.innerHTML = `
-    <div class="product-image">
-      ${img 
-        ? `<img src="${optimizeImage(img, 700)}" srcset="${imageSrcset(img, [400, 500, 700, 1000])}" sizes="(max-width: 640px) 45vw, 300px" alt="${escapeHtmlW(product.title)}" loading="lazy" decoding="async" width="600" height="600" style="width:100%;height:100%;object-fit:cover;">`
-        : `<div class="product-emblem">📦</div>`}
-      ${product.is_capkit_original ? '<span class="badge-original">✨ أصلي</span>' : ''}
-    </div>
-    <div class="product-info">
-      <div class="product-title">${escapeHtmlW(product.title)}</div>
-      ${renderCardRating(product.rating_avg, product.rating_count)}
-      <div class="product-footer">
-        <div class="product-price">${product.price || 0} <small>${product.currency || 'EGP'}</small></div>
-      </div>
-    </div>
-  `;
-  return a;
-}
-
-function createServiceCard(service) {
-  const a = document.createElement('a');
-  a.href = itemUrl('service', service);
-  a.className = 'product-card';
-  const iconMap = { repair: '🔧', installation: '🔨', maintenance: '⚙️', consultation: '💬', custom: '✨' };
-  const icon = iconMap[service.service_type] || '🔧';
-  const priceText = service.price_start
-    ? `${service.price_start}${service.price_end ? ' - ' + service.price_end : '+'} ${service.currency || 'EGP'}`
-    : 'اتصل للسعر';
-  a.innerHTML = `
-    <div class="product-image">
-      <span class="badge-service">خدمة</span>
-      <div class="product-emblem service">${icon}</div>
-    </div>
-    <div class="product-info">
-      <div class="product-title">${escapeHtmlW(service.title)}</div>
-      ${renderCardRating(service.rating_avg, service.rating_count)}
-      <div class="product-footer">
-        <div class="product-price service-price">${priceText}</div>
-      </div>
-    </div>
-  `;
-  return a;
-}
-
-function createRatingCard(rating) {
-  const card = document.createElement('div');
-  card.className = 'rating-card';
-  const userName = rating.profiles?.full_name || 'مستخدم';
-  const initial = userName.charAt(0).toUpperCase();
-  const date = new Date(rating.created_at).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' });
-  card.innerHTML = `
-    <div class="rating-card-header">
-      <div class="rating-avatar">${initial}</div>
-      <div class="rating-info">
-        <h4>${escapeHtmlW(userName)}</h4>
-        <div class="meta">${date}</div>
-      </div>
-      <div class="rating-stars-small">${getStars(rating.rating)}</div>
-    </div>
-    ${rating.comment ? `<div class="rating-text">${escapeHtmlW(rating.comment)}</div>` : ''}
-  `;
-  return card;
-}
-
-function getStars(rating) {
-  const r = Math.round(rating || 0);
-  return '★'.repeat(r) + '☆'.repeat(5 - r);
-}
-
-function renderCardRating(avg, count) {
-  if (!count || count === 0) return '';
-  const avgNum = Number(avg) || 0;
-  return `
-    <div class="card-rating">
-      <span class="star-icon">⭐</span>
-      <span class="avg">${avgNum.toFixed(1)}</span>
-      <span class="count">(${count})</span>
-    </div>
-  `;
-}
-
-// ═══ Share ═══
-window.shareWorkshop = function() {
-  const url = window.location.href;
-  const name = currentWorkshop?.name || 'ورشة';
-  if (navigator.share) {
-    navigator.share({ title: name, url });
-  } else {
-    navigator.clipboard.writeText(url).then(() => {
-      alert('✅ تم نسخ الرابط');
+  // ═══ التبويبات ═══
+  function initTabs() {
+    const tabs = $('wsTabs');
+    if (!tabs) return;
+    tabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tab]');
+      if (!btn) return;
+      document.querySelectorAll('.ws-tabs button').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.ws-panel').forEach((p) => p.classList.remove('active'));
+      const panel = $('tab-' + btn.dataset.tab);
+      if (panel) panel.classList.add('active');
+      recalcAll();
     });
   }
-};
 
-// ═══ Helpers ═══
-function showNotFound() {
-  document.getElementById('loadingState').style.display = 'none';
-  document.getElementById('workshopContent').style.display = 'none';
-  document.getElementById('notFoundState').style.display = 'block';
-}
+  // ═══ ربط حقول data-path ═══
+  function bindFields() {
+    document.querySelectorAll('[data-path]').forEach((el) => {
+      const path = el.dataset.path;
+      const value = getPath(S, path);
 
-function showContent() {
-  document.getElementById('loadingState').style.display = 'none';
-  document.getElementById('notFoundState').style.display = 'none';
-  document.getElementById('workshopContent').style.display = 'block';
-}
+      if (el.type === 'checkbox') el.checked = Boolean(value);
+      else el.value = value == null ? '' : value;
 
-function escapeHtmlW(text) {
-  if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
+      el.addEventListener('input', () => {
+        let v;
+        if (el.type === 'checkbox') v = el.checked;
+        else if (el.type === 'number') v = num(el.value);
+        else v = el.value;
+        setPath(S, path, v);
+        save();
+        recalcAll();
+      });
+      el.addEventListener('change', () => {
+        if (el.type === 'checkbox') {
+          setPath(S, path, el.checked);
+          save();
+          recalcAll();
+        }
+      });
+    });
+  }
 
-// ═══ Start ═══
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initWorkshopPage);
-} else {
-  initWorkshopPage();
-}
+  // ═══ ١. التكلفة ═══
+  function calcCost() {
+    const c = S.cost;
+    const st = S.settings;
+    const material = num(c.material) * (1 + num(c.waste) / 100);
+    const labor = num(c.hours) * num(st.rate);
+    const total = material + labor + num(c.consumables) + num(c.packaging) + num(c.other);
+    const margin = Math.min(90, Math.max(0, num(st.margin)));
+    const price = margin >= 95 ? total : total / (1 - margin / 100);
+    return {
+      material, labor, total,
+      batch: total * Math.max(1, num(c.qty)),
+      price,
+      profit: price - total,
+      margin,
+    };
+  }
+
+  function renderCost() {
+    const box = $('costResult');
+    if (!box) return;
+    const r = calcCost();
+    box.innerHTML = `
+      <div class="row"><span>المادة بعد الهالك</span><b>${money(r.material)}</b></div>
+      <div class="row"><span>قيمة الوقت</span><b>${money(r.labor)}</b></div>
+      <div class="row total"><span>التكلفة الكاملة للقطعة</span><b>${money(r.total)}</b></div>
+      <div class="row"><span>تكلفة الدفعة (${fmt(Math.max(1, num(S.cost.qty)))} قطعة)</span><b>${money(r.batch)}</b></div>
+      <div class="row good"><span>سعر مقترح بهامش ${fmt(r.margin)}%</span><b>${money(r.price)}</b></div>
+      <div class="row"><span>ربح القطعة عند هذا السعر</span><b>${money(r.profit)}</b></div>`;
+  }
+
+  // ═══ ٢. التسعير ═══
+  function calcPrice() {
+    const cost = num($('pCost')?.value);
+    const margin = Math.min(90, Math.max(0, num($('pMargin')?.value)));
+    const disc = Math.min(80, Math.max(0, num($('pWholesale')?.value)));
+    const vat = Boolean($('pVat')?.checked);
+    const vatRate = num(S.settings.vat);
+    const floor = num(S.settings.floor);
+
+    const price = cost <= 0 ? 0 : cost / (1 - margin / 100);
+    const withVat = vat ? price * (1 + vatRate / 100) : price;
+    const wholesale = price * (1 - disc / 100);
+    const wMargin = wholesale > 0 ? ((wholesale - cost) / wholesale) * 100 : 0;
+    const minPrice = floor >= 95 ? cost : cost / (1 - floor / 100);
+
+    return { cost, margin, price, withVat, wholesale, wMargin, minPrice, floor, vat, vatRate };
+  }
+
+  function renderPrice() {
+    const box = $('priceResult');
+    if (!box) return;
+    const r = calcPrice();
+    box.innerHTML = `
+      <div class="row"><span>تكلفة القطعة</span><b>${money(r.cost)}</b></div>
+      <div class="row total"><span>سعر البيع (هامش ${fmt(r.margin)}%)</span><b>${money(r.price)}</b></div>
+      ${r.vat ? `<div class="row"><span>مع ض.ق.م ${fmt(r.vatRate)}%</span><b>${money(r.withVat)}</b></div>` : ''}
+      <div class="row"><span>سعر الجملة بعد خصم ${fmt(r.price ? (r.price - r.wholesale) / r.price * 100 : 0)}%</span><b>${money(r.wholesale)}</b></div>
+      <div class="row ${r.wMargin < r.floor ? 'warn' : 'good'}">
+        <span>هامش الجملة ${r.wMargin < r.floor ? '(أقل من الحد!)' : ''}</span><b>${fmt(r.wMargin)}%</b>
+      </div>
+      <div class="row"><span>أدنى سعر مقبول (هامش ${fmt(r.floor)}%)</span><b>${money(r.minPrice)}</b></div>`;
+  }
+
+  // ═══ ٣. التعادل ═══
+  function renderBE() {
+    const box = $('beResult');
+    if (!box) return;
+    const fixed = num($('beFixed')?.value);
+    const price = num($('bePrice')?.value);
+    const variable = num($('beVar')?.value);
+    const contribution = price - variable;
+
+    if (contribution <= 0) {
+      box.innerHTML = `<div class="row warn"><span>السعر لا يغطي التكلفة المتغيرة — كل قطعة خسارة</span><b>—</b></div>`;
+      return;
+    }
+
+    const units = Math.ceil(fixed / contribution);
+    const days = Math.max(1, num(S.settings.days));
+    const perDay = Math.ceil(units / days);
+    const revenue = units * price;
+
+    box.innerHTML = `
+      <div class="row"><span>مساهمة القطعة في الثابت</span><b>${money(contribution)}</b></div>
+      <div class="row total"><span>نقطة التعادل</span><b>${fmt(units)} قطعة/شهر</b></div>
+      <div class="row"><span>إيراد التعادل</span><b>${money(revenue)}</b></div>
+      <div class="row"><span>الهدف اليومي (${fmt(days)} يوم عمل)</span><b>${fmt(perDay)} قطعة</b></div>
+      <div class="row"><span>حرق الثابت يومياً بلا إنتاج</span><b>${money(fixed / days)}</b></div>`;
+  }
+
+  // ═══ ٤. الخصومات ═══
+  function renderDisc() {
+    const box = $('discTable');
+    if (!box) return;
+    const price = num($('dPrice')?.value);
+    const cost = num($('dCost')?.value);
+    const floor = num($('dFloor')?.value);
+
+    if (price <= 0) {
+      box.innerHTML = `<p class="empty">أدخل السعر والتكلفة لعرض سلم الخصومات.</p>`;
+      return;
+    }
+
+    const steps = [0, 5, 10, 15, 20, 25];
+    const rows = steps.map((d) => {
+      const p = price * (1 - d / 100);
+      const margin = p > 0 ? ((p - cost) / p) * 100 : 0;
+      const profit = p - cost;
+      const low = margin < floor;
+      return `<tr>
+        <td>${d}%</td>
+        <td class="num">${money(p)}</td>
+        <td class="num ${low ? 'low' : 'safe'}">${fmt(margin)}%</td>
+        <td class="num ${low ? 'low' : 'safe'}">${money(profit)}</td>
+        <td>${low ? '❌ يخالف الحد' : '✔ مقبول'}</td>
+      </tr>`;
+    }).join('');
+
+    const maxDisc = price > 0 ? Math.max(0, (1 - cost / (1 - floor / 100) / price) * 100) : 0;
+
+    box.innerHTML = `
+      <table class="ws-table disc-table">
+        <thead><tr><th>الخصم</th><th>السعر</th><th>الهامش</th><th>الربح</th><th>الحالة</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="ws-result">
+        <div class="row total"><span>أقصى خصم مسموح قبل تجاوز الحد</span><b>${fmt(Math.min(80, maxDisc))}%</b></div>
+      </div>`;
+  }
+
+  // ═══ ٥. عرض السعر ═══
+  function renderQuoteItems() {
+    const body = document.querySelector('#quoteItems tbody');
+    if (!body) return;
+
+    if (!S.quote.items.length) S.quote.items.push({ desc: '', qty: 1, price: 0 });
+
+    body.innerHTML = S.quote.items.map((it, i) => `
+      <tr>
+        <td><input type="text" data-qi="desc" data-i="${i}" value="${escapeAttr(it.desc)}" placeholder="وصف البند"></td>
+        <td style="width:90px"><input type="number" data-qi="qty" data-i="${i}" value="${num(it.qty)}" min="0" step="1"></td>
+        <td style="width:120px"><input type="number" data-qi="price" data-i="${i}" value="${num(it.price)}" min="0" step="1"></td>
+        <td class="num">${money(num(it.qty) * num(it.price))}</td>
+        <td><button class="del" data-qdel="${i}" type="button" title="حذف">✕</button></td>
+      </tr>`).join('');
+
+    body.querySelectorAll('[data-qi]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const i = +el.dataset.i;
+        const key = el.dataset.qi;
+        S.quote.items[i][key] = key === 'desc' ? el.value : num(el.value);
+        save();
+        renderQuoteTotals();
+      });
+    });
+
+    body.querySelectorAll('[data-qdel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        S.quote.items.splice(+btn.dataset.qdel, 1);
+        save();
+        renderQuoteItems();
+        renderQuoteTotals();
+      });
+    });
+  }
+
+  function quoteTotals() {
+    const items = S.quote.items || [];
+    const subtotal = items.reduce((sum, it) => sum + num(it.qty) * num(it.price), 0);
+    const vatRate = num(S.settings.vat);
+    const vat = S.quote.vat ? subtotal * (vatRate / 100) : 0;
+    return { subtotal, vat, total: subtotal + vat, vatRate };
+  }
+
+  function renderQuoteTotals() {
+    const box = $('quoteResult');
+    if (!box) return;
+    const t = quoteTotals();
+    box.innerHTML = `
+      <div class="row"><span>الإجمالي قبل الضريبة</span><b>${money(t.subtotal)}</b></div>
+      ${S.quote.vat ? `<div class="row"><span>ض.ق.م ${fmt(t.vatRate)}%</span><b>${money(t.vat)}</b></div>` : ''}
+      <div class="row total"><span>الإجمالي</span><b>${money(t.total)}</b></div>
+      <div class="row"><span>عدد البنود</span><b>${fmt(S.quote.items.length)}</b></div>`;
+  }
+
+  // ═══ ٦. البطاقة الفنية ═══
+  function renderSpecPreview() {
+    const box = $('specPreview');
+    if (!box) return;
+    const s = S.spec;
+    box.innerHTML = `<div class="row"><span>${escapeHtml(s.name || '—')}</span><b>${escapeHtml(s.code || '')}</b></div>
+      <div class="row"><span>${escapeHtml(s.material || '—')} · ${escapeHtml(s.thickness || '—')}</span><b>${escapeHtml(s.size || '')}</b></div>`;
+  }
+
+  // ═══ ٧. دفتر العيوب ═══
+  function renderDefects() {
+    const list = $('defectsList');
+    const sum = $('defectsSummary');
+    if (!list) return;
+
+    if (!S.defects.length) {
+      list.innerHTML = '<p class="empty">لا عيوب مسجّلة — سجّل أول شكوى لتعرف نمطك.</p>';
+      if (sum) sum.innerHTML = '';
+      return;
+    }
+
+    list.innerHTML = S.defects.map((d, i) => `
+      <div class="list-item">
+        <div>
+          <div class="meta">${escapeHtml(d.date || '')} · ${escapeHtml(d.item || '')}</div>
+          <p><strong>${escapeHtml(d.defect || '')}</strong> — ${escapeHtml(d.cause || '')}</p>
+          <div class="meta">الإجراء: ${escapeHtml(d.action || '—')} · التكلفة: ${money(d.cost)}</div>
+        </div>
+        <button class="del" data-ddel="${i}" type="button" title="حذف">✕</button>
+      </div>`).join('');
+
+    list.querySelectorAll('[data-ddel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        S.defects.splice(+btn.dataset.ddel, 1);
+        save();
+        renderDefects();
+      });
+    });
+
+    const totalCost = S.defects.reduce((a, d) => a + num(d.cost), 0);
+    const causes = {};
+    S.defects.forEach((d) => {
+      const c = (d.cause || 'غير محدد').trim();
+      causes[c] = (causes[c] || 0) + 1;
+    });
+    const top = Object.entries(causes).sort((a, b) => b[1] - a[1])[0];
+
+    if (sum) {
+      sum.innerHTML = `
+        <div class="row"><span>عدد العيوب</span><b>${fmt(S.defects.length)}</b></div>
+        <div class="row total"><span>إجمالي التكلفة</span><b>${money(totalCost)}</b></div>
+        <div class="row warn"><span>السبب الأكثر تكراراً</span><b>${escapeHtml(top ? top[0] + ' (' + top[1] + ')' : '—')}</b></div>`;
+    }
+  }
+
+  // ═══ ٨. العملاء ═══
+  function renderClients() {
+    const list = $('clientsList');
+    const sum = $('clientsSummary');
+    if (!list) return;
+
+    if (!S.clients.length) {
+      list.innerHTML = '<p class="empty">لا عملاء بعد — أضف أول عميل وتابع خطوته القادمة.</p>';
+      if (sum) sum.innerHTML = '';
+      return;
+    }
+
+    list.innerHTML = S.clients.map((c, i) => {
+      const cls = c.status === 'فاز' ? 'win' : c.status === 'خسر' ? 'lose' : '';
+      return `<div class="list-item">
+        <div>
+          <div class="meta">${escapeHtml(c.phone || '')} · ${escapeHtml(c.source || '')}</div>
+          <p><strong>${escapeHtml(c.name || '')}</strong> <span class="badge ${cls}">${escapeHtml(c.status || '')}</span></p>
+          <div class="meta">آخر تواصل: ${escapeHtml(c.last || '—')} · التالي: ${escapeHtml(c.next || '—')} · القيمة: ${money(c.value)}</div>
+        </div>
+        <button class="del" data-cdel="${i}" type="button" title="حذف">✕</button>
+      </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-cdel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        S.clients.splice(+btn.dataset.cdel, 1);
+        save();
+        renderClients();
+      });
+    });
+
+    const pipeline = S.clients.filter((c) => c.status !== 'خسر').reduce((a, c) => a + num(c.value), 0);
+    const won = S.clients.filter((c) => c.status === 'فاز').reduce((a, c) => a + num(c.value), 0);
+    const open = S.clients.filter((c) => c.status !== 'فاز' && c.status !== 'خسر').length;
+
+    if (sum) {
+      sum.innerHTML = `
+        <div class="row"><span>عملاء مفتوحون</span><b>${fmt(open)}</b></div>
+        <div class="row"><span>قيمة الفرص المفتوحة</span><b>${money(pipeline)}</b></div>
+        <div class="row good"><span>فزت بقيمة</span><b>${money(won)}</b></div>`;
+    }
+  }
+
+  // ═══ إعادة الحساب ═══
+  function recalcAll() {
+    renderCost();
+    renderPrice();
+    renderBE();
+    renderDisc();
+    renderQuoteTotals();
+    renderSpecPreview();
+  }
+
+  // ═══ أدوات مساعدة ═══
+  function escapeHtml(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function escapeAttr(v) { return escapeHtml(v); }
+
+  // ═══ الطباعة ═══
+  function printDoc(html) {
+    const area = $('printArea');
+    if (!area) return;
+    area.innerHTML = `<div class="doc">${html}</div>`;
+    window.print();
+  }
+
+  function printQuote() {
+    const t = quoteTotals();
+    const q = S.quote;
+    const rows = (q.items || []).filter((it) => it.desc || num(it.qty) || num(it.price)).map((it) => `
+      <tr>
+        <td>${escapeHtml(it.desc)}</td>
+        <td>${fmt(it.qty)}</td>
+        <td>${money(it.price)}</td>
+        <td>${money(num(it.qty) * num(it.price))}</td>
+      </tr>`).join('');
+
+    printDoc(`
+      <h1>عرض سعر</h1>
+      <div class="sub">رقم: ${escapeHtml(q.no || '—')} · التاريخ: ${escapeHtml(q.date || '—')} · صالح ${fmt(q.validity)} يوماً</div>
+      <table>
+        <tr><th style="width:22%">العميل</th><td>${escapeHtml(q.customer || '—')}</td></tr>
+        <tr><th>مدة التسليم</th><td>${escapeHtml(q.delivery || '—')}</td></tr>
+      </table>
+      <table>
+        <thead><tr><th>الوصف</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="4">—</td></tr>'}</tbody>
+        <tr class="total"><td colspan="3">الإجمالي قبل الضريبة</td><td>${money(t.subtotal)}</td></tr>
+        ${q.vat ? `<tr><td colspan="3">ض.ق.م ${fmt(t.vatRate)}%</td><td>${money(t.vat)}</td></tr>
+        <tr class="total"><td colspan="3">الإجمالي</td><td>${money(t.total)}</td></tr>` : ''}
+      </table>
+      <div class="foot">
+        شروط الدفع: ${escapeHtml(q.terms || '—')}<br>
+        ${q.notes ? escapeHtml(q.notes) + '<br>' : ''}
+        الأسعار سارية لمدة ${fmt(q.validity)} يوماً من تاريخ العرض.
+      </div>`);
+  }
+
+  function printSpec() {
+    const s = S.spec;
+    printDoc(`
+      <h1>${escapeHtml(s.name || 'بطاقة فنية')}</h1>
+      <div class="sub">الكود: ${escapeHtml(s.code || '—')}</div>
+      <div class="spec-grid">
+        <div><b>المادة</b> ${escapeHtml(s.material || '—')}</div>
+        <div><b>السماكة</b> ${escapeHtml(s.thickness || '—')}</div>
+        <div><b>الأبعاد</b> ${escapeHtml(s.size || '—')}</div>
+        <div><b>التشطيب</b> ${escapeHtml(s.finish || '—')}</div>
+        <div><b>التحمل</b> ${escapeHtml(s.load || '—')}</div>
+        <div><b>الضمان</b> ${escapeHtml(s.warranty || '—')}</div>
+        <div><b>الاستخدام</b> ${escapeHtml(s.usage || '—')}</div>
+        <div><b>التواصل</b> ${escapeHtml(s.contact || '—')}</div>
+      </div>
+      <div class="foot">CapKitco · بطاقة فنية — تُطبع لكل صنف وتُرسل مع العرض.</div>`);
+  }
+
+  function printCostSheet() {
+    const r = calcCost();
+    printDoc(`
+      <h1>ورقة التكلفة</h1>
+      <div class="sub">${new Date().toLocaleDateString('ar-EG')}</div>
+      <table>
+        <tr><th>المادة بعد الهالك</th><td>${money(r.material)}</td></tr>
+        <tr><th>قيمة الوقت</th><td>${money(r.labor)}</td></tr>
+        <tr><th>مستهلكات وتغليف وأخرى</th><td>${money(num(S.cost.consumables) + num(S.cost.packaging) + num(S.cost.other))}</td></tr>
+        <tr class="total"><th>التكلفة الكاملة</th><td>${money(r.total)}</td></tr>
+        <tr><th>السعر المقترح (هامش ${fmt(r.margin)}%)</th><td>${money(r.price)}</td></tr>
+        <tr><th>الربح للقطعة</th><td>${money(r.profit)}</td></tr>
+      </table>
+      <div class="foot">CapKitco · كتاب الورش</div>`);
+  }
+
+  // ═══ تصدير / استيراد / مسح ═══
+  function exportData() {
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'capkitco-workshop-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function importData(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || typeof parsed !== 'object') throw new Error('ملف غير صالح');
+        S = {
+          settings: { ...defaults.settings, ...(parsed.settings || {}) },
+          cost: { ...defaults.cost, ...(parsed.cost || {}) },
+          quote: { ...defaults.quote, ...(parsed.quote || {}) },
+          spec: { ...defaults.spec, ...(parsed.spec || {}) },
+          defects: Array.isArray(parsed.defects) ? parsed.defects : [],
+          clients: Array.isArray(parsed.clients) ? parsed.clients : [],
+        };
+        localStorage.setItem(KEY, JSON.stringify(S));
+        location.reload();
+      } catch (e) {
+        alert('تعذّر استيراد الملف: ' + e.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ═══ التهيئة ═══
+  function init() {
+    initTabs();
+    bindFields();
+
+    // قيم مبدئية لأدوات التسعير من الإعدادات
+    if ($('pMargin')) $('pMargin').value = S.settings.margin;
+    if ($('pWholesale')) $('pWholesale').value = 10;
+    if ($('beFixed')) $('beFixed').value = S.settings.fixed;
+    if ($('dFloor')) $('dFloor').value = S.settings.floor;
+
+    ['pCost', 'pMargin', 'pWholesale', 'pVat'].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('input', renderPrice);
+      if (el) el.addEventListener('change', renderPrice);
+    });
+
+    ['beFixed', 'bePrice', 'beVar'].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('input', renderBE);
+    });
+
+    ['dPrice', 'dCost', 'dFloor'].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('input', renderDisc);
+    });
+
+    const pull = $('pullCost');
+    if (pull) pull.addEventListener('click', () => {
+      const r = calcCost();
+      if ($('pCost')) $('pCost').value = Math.round(r.total);
+      renderPrice();
+    });
+
+    // عرض السعر
+    renderQuoteItems();
+    renderQuoteTotals();
+    $('addQuoteRow')?.addEventListener('click', () => {
+      S.quote.items.push({ desc: '', qty: 1, price: 0 });
+      save();
+      renderQuoteItems();
+      renderQuoteTotals();
+    });
+
+    // العيوب
+    renderDefects();
+    $('addDefect')?.addEventListener('click', () => {
+      const item = {
+        date: $('dDate')?.value || '',
+        item: $('dItem')?.value || '',
+        defect: $('dDefect')?.value || '',
+        cause: $('dCause')?.value || '',
+        action: $('dAction')?.value || '',
+        cost: num($('dCost2')?.value),
+      };
+      if (!item.defect) return alert('اكتب وصف العيب');
+      S.defects.unshift(item);
+      save();
+      ['dItem', 'dDefect', 'dCause', 'dAction', 'dCost2'].forEach((id) => { if ($(id)) $(id).value = ''; });
+      renderDefects();
+    });
+
+    // العملاء
+    renderClients();
+    $('addClient')?.addEventListener('click', () => {
+      const c = {
+        name: $('cName')?.value || '',
+        phone: $('cPhone')?.value || '',
+        source: $('cSource')?.value || '',
+        status: $('cStatus')?.value || 'جديد',
+        last: $('cLast')?.value || '',
+        next: $('cNext')?.value || '',
+        value: num($('cValue')?.value),
+      };
+      if (!c.name) return alert('اكتب اسم العميل');
+      S.clients.unshift(c);
+      save();
+      ['cName', 'cPhone', 'cSource', 'cNext', 'cValue'].forEach((id) => { if ($(id)) $(id).value = ''; });
+      renderClients();
+    });
+
+    // أزرار
+    $('printBtn')?.addEventListener('click', () => {
+      const active = document.querySelector('.ws-panel.active')?.id;
+      if (active === 'tab-quote') return printQuote();
+      if (active === 'tab-spec') return printSpec();
+      if (active === 'tab-cost') return printCostSheet();
+      alert('اختر «عرض سعر» أو «بطاقة فنية» أو «التكلفة» للطباعة.');
+    });
+    $('printQuote')?.addEventListener('click', printQuote);
+    $('printSpec')?.addEventListener('click', printSpec);
+
+    $('exportBtn')?.addEventListener('click', exportData);
+    $('importFile')?.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (f) importData(f);
+    });
+    $('resetBtn')?.addEventListener('click', () => {
+      if (!confirm('سيمسح كل بياناتك المحلية (العملاء والعيوب والعروض). هل أخذت نسخة احتياطية؟')) return;
+      localStorage.removeItem(KEY);
+      location.reload();
+    });
+
+    recalcAll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
