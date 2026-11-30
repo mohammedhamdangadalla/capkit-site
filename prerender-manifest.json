@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-30T22:45:23.555Z",
+  "generatedAt": "2026-11-30T23:43:40.107Z",
   "counts": {
-    "product": 7,
+    "product": 8,
     "service": 1,
     "workshop": 2,
     "profile": 1,
@@ -9,6 +9,14 @@
     "article": 149
   },
   "pages": [
+    {
+      "url": "https://capkitco.com/product/p-88da0630/",
+      "file": "product/p-88da0630/index.html",
+      "type": "product",
+      "id": "88da0630-a346-465a-8adf-0a6f0153aa5c",
+      "slug": "p-88da0630",
+      "lastmod": "2026-11-30T23:31:19.725284+00:00"
+    },
     {
       "url": "https://capkitco.com/product/interactive-book/",
       "file": "product/interactive-book/index.html",
@@ -95,7 +103,7 @@
       "type": "profile",
       "id": "01cca51c-0618-49b8-b388-51cc89088b97",
       "slug": "mohammed",
-      "lastmod": "2026-11-17T17:40:20.728306+00:00"
+      "lastmod": "2026-11-30T22:50:48.109816+00:00"
     },
     {
       "url": "https://capkitco.com/issue/08/",
