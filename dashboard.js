@@ -58,6 +58,11 @@ async function initDashboard() {
 
   ensureCategoriesLoaded();
   handleUrlTab();
+
+  // أعد تحميل المنتجات عند فتح التبويب (بعد أي إضافة/تعديل)
+  document.querySelectorAll('.dash-tab[data-tab="products"]').forEach((btn) => {
+    btn.addEventListener('click', () => { loadMyProducts().catch(console.error); });
+  });
 }
 
 // ═══ Render User Info ═══
@@ -193,7 +198,16 @@ async function loadMyProducts() {
   const { data, error } = await window.supabaseClient
     .from('products').select('*').eq('seller_id', currentUser.id).order('created_at', { ascending: false });
 
-  if (error || !data || data.length === 0) return;
+  if (error) {
+    console.error('loadMyProducts:', error);
+    container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⚠️</div><h3>تعذّر تحميل المنتجات</h3><p style="font-size:.85rem;color:#b9b2a3;">' + escapeHtml(error.message || '') + '</p></div>';
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📦</div><h3>لم تضف أي منتج بعد</h3><p style="font-size:.85rem;color:#b9b2a3;">اضغط «أضف منتج جديد» لتبدأ.</p></div>';
+    return;
+  }
 
   container.innerHTML = '';
   const grid = document.createElement('div');
@@ -203,16 +217,17 @@ async function loadMyProducts() {
     const card = document.createElement('div');
     card.className = 'my-product-card';
     const imageUrl = product.images && product.images.length > 0 ? product.images[0] : '';
+    const thumb = imageUrl && typeof window.optimizeImage === 'function' ? window.optimizeImage(imageUrl, 300) : imageUrl;
 
     card.innerHTML = `
-      <div class="my-product-img" ${imageUrl ? `style="background-image: url('${optimizeImage(imageUrl, 300)}')"` : ''}>
+      <div class="my-product-img" ${thumb ? `style="background-image: url('${thumb}')"` : ''}>
         ${!imageUrl ? '<span>📦</span>' : ''}
       </div>
       <div class="my-product-info">
         <h4>${escapeHtml(product.title || 'بدون اسم')}</h4>
         <!-- ✅ سطر النجوم -->
         ${product.rating_count ? `<div style="color: var(--gold); font-size: 0.8rem; margin: 4px 0;">⭐ ${Number(product.rating_avg).toFixed(1)} (${product.rating_count})</div>` : ''}
-        <div class="my-product-price">${product.price || 0} ${product.currency || 'EGP'}</div>
+        <div class="my-product-price">${Number(product.price) === 0 && product.specs && product.specs.access === 'free' ? 'مجاني' : ((product.price || 0) + ' ' + (product.currency || 'EGP'))}</div>
         <div class="my-product-status status-${product.status}">${getStatusLabel(product.status)}</div>
         <!-- ✅ أزرار التعديل والحذف -->
         <div class="my-product-actions">
@@ -356,6 +371,9 @@ window.closeProductModal = function() {
   if (el('pCategory')) el('pCategory').value = '';
   if (el('pImages')) el('pImages').value = '';
   if (el('pStock')) el('pStock').value = '1';
+  if (el('pDigital')) el('pDigital').checked = false;
+  if (el('pDigitalUrl')) { el('pDigitalUrl').value = ''; el('pDigitalUrl').style.display = 'none'; }
+  if (el('pPrice')) el('pPrice').disabled = false;
   const sellerInput = document.querySelector('input[name="sellerType"][value="individual"]');
   if (sellerInput) sellerInput.checked = true;
   const btn = document.getElementById('saveProductBtn');
@@ -371,6 +389,14 @@ function hideModalMessage() {
   const msg = document.getElementById('modalMsg');
   if (msg) { msg.className = 'modal-message'; msg.textContent = ''; }
 }
+
+window.toggleDigital = function () {
+  const on = document.getElementById('pDigital')?.checked;
+  const urlField = document.getElementById('pDigitalUrl');
+  const priceField = document.getElementById('pPrice');
+  if (urlField) urlField.style.display = on ? 'block' : 'none';
+  if (priceField) { priceField.disabled = Boolean(on); if (on) priceField.value = '0'; }
+};
 
 window.saveProduct = async function() {
   const btn = document.getElementById('saveProductBtn');
@@ -414,11 +440,21 @@ window.saveProduct = async function() {
       }
     }
 
+    const isDigital = Boolean(document.getElementById('pDigital')?.checked);
+    const digitalUrl = (document.getElementById('pDigitalUrl')?.value || '').trim();
+
     const sellerType = document.querySelector('input[name="sellerType"]:checked')?.value || 'individual';
     const productData = {
-      category_id: parseInt(categoryId), title: name, description: description, price: price, currency: currency, stock: stock, images: imageUrls,
+      category_id: parseInt(categoryId), title: name, description: description,
+      price: isDigital ? 0 : price, currency: currency, stock: stock, images: imageUrls,
       seller_type: sellerType, seller_id: currentUser.id
     };
+
+    if (isDigital) {
+      productData.negotiable = false;
+      productData.specs = { access: 'free', format: 'digital', url: digitalUrl || null, language: 'ar' };
+      productData.stock = 1;
+    }
 
     if (sellerType === 'workshop') {
       const workshop = await ensureWorkshop();

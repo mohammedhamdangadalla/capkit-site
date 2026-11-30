@@ -496,6 +496,16 @@
         <div class="form-field"><label>السعر</label><input type="number" id="pPrice" placeholder="295" min="0"></div>
         <div class="form-field"><label>العملة</label><select id="pCurrency"><option value="EGP">EGP — جنيه</option><option value="USD">USD — دولار</option><option value="SAR">SAR — ريال</option><option value="AED">AED — درهم</option></select></div>
       </div>
+      <div class="form-field">
+        <label class="seller-option" style="cursor:pointer;">
+          <input type="checkbox" id="pDigital" onchange="window.toggleDigital && window.toggleDigital()">
+          <div class="seller-option-inner">
+            <span class="seller-icon">📘</span>
+            <div><strong>منتج رقمي مجاني</strong><small>كتاب أو ملف — السعر 0 ويُعرض «مجاني»</small></div>
+          </div>
+        </label>
+        <input type="url" id="pDigitalUrl" placeholder="رابط الملف أو صفحة المنتج (اختياري)" style="display:none; margin-top:8px;">
+      </div>
       <div class="form-field"><label>التصنيف *</label><select id="pCategory"><option value="">— اختر التصنيف —</option></select></div>
       <div class="form-field"><label>صور المنتج (اختياري)</label><input type="file" id="pImages" accept="image/*" multiple><div class="form-hint">اضغط لاختيار صور من جهازك (حد أقصى 4 صور)</div></div>
       <div class="form-field">
@@ -556,7 +566,8 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="supabase-config.js"></script>
 <script defer src="profile-card-edit.js"></script>
-<script defer src="dashboard.js"></script>
+<script defer src="links.js?v=2"></script>
+<script defer src="dashboard.js?v=7"></script>
 
 </body>
 </html>
