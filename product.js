@@ -253,6 +253,20 @@ function renderProduct() {
 }
 
 // ═══ المنتج الرقمي المجاني ═══
+function normalizeDigitalUrl(u) {
+  if (!u) return null;
+  try {
+    const url = new URL(u, window.location.origin);
+    // أضف .html تلقائياً لمسار بلا امتداد (مثال: /workshop → /workshop.html)
+    if (url.pathname !== '/' && !url.pathname.endsWith('/') && !/\.[a-z0-9]{2,5}$/i.test(url.pathname)) {
+      url.pathname += '.html';
+    }
+    return url.pathname + url.search + url.hash;
+  } catch (e) {
+    return u;
+  }
+}
+
 function applyDigitalCta() {
   const p = currentProduct;
   const isDigital = Boolean(
@@ -263,14 +277,23 @@ function applyDigitalCta() {
   const orderBtn = document.getElementById('orderProductBtn');
   if (orderBtn) orderBtn.style.display = 'none';
 
+  // رابط المحتوى: من بيانات المنتج أولاً، ثم الكتاب القديم كاحتياط
+  const raw = (p.specs && p.specs.url) || (p.slug === 'interactive-book' ? '/book.html' : '');
+  const target = normalizeDigitalUrl(raw);
+
   const wa = document.getElementById('whatsappBtn');
-  if (wa) {
-    wa.href = '/book.html';
-    wa.removeAttribute('target');
-    wa.textContent = '📘 افتح الكتاب مجاناً';
-    wa.style.background = 'var(--gold)';
-    wa.style.color = 'var(--obsidian)';
+  if (!wa) return;
+
+  if (!target) {
+    wa.style.display = 'none';
+    return;
   }
+
+  wa.href = target;
+  wa.removeAttribute('target');
+  wa.textContent = '📘 افتح المحتوى مجاناً';
+  wa.style.background = 'var(--gold)';
+  wa.style.color = 'var(--obsidian)';
 }
 
 // ═══ Badges ═══
